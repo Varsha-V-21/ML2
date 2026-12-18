@@ -1,0 +1,100 @@
+INFO:protomotions.launch.inference: Loading resolved configs from the bundle beside /home/jovyan/MLII/ProtoMotions/data/pretrained_models/motion_tracker/g1-bones-deploy/inference_last.ckpt
+INFO:absl: MUJOCO_GL is not set, so an OpenGL backend will be chosen automatically.
+/home/jovyan/MLII/ProtoMotions/.venv/lib/python3.10/site-packages/glfw/__init__.py:921: GLFWError: (65550) b'X11: The DISPLAY environment variable is missing'
+  warnings.warn(message, GLFWError)
+INFO:absl: Successfully imported OpenGL backend: glfw
+INFO:absl: MuJoCo library version is: 3.5.0
+INFO:protomotions.launch.inference: Switching simulator from 'isaaclab' (training) to 'newton' (inference)
+INFO:protomotions.simulator.factory: Updating simulator config from training to use 'newton' for inference
+INFO:protomotions.simulator.factory:   _target_ -> protomotions.simulator.newton.simulator.NewtonSimulator
+INFO:protomotions.simulator.factory:   w_last -> True
+INFO:protomotions.simulator.factory:   sim params -> newton (fps=200)
+INFO:protomotions.utils.config_builder: Loading experiment module from: /home/jovyan/MLII/ProtoMotions/data/pretrained_models/motion_tracker/g1-bones-deploy/experiment_config.py
+INFO:protomotions.utils.config_utils: Applied 4 config override(s): ['motion_lib.motion_file', 'motion_lib.motion_file_shard_indices', 'simulator.headless', 'simulator.num_envs']
+INFO: Initializing distributed: GLOBAL_RANK: 0, MEMBER: 1/1
+INFO:lightning.fabric.utilities.distributed: Initializing distributed: GLOBAL_RANK: 0, MEMBER: 1/1
+INFO: ----------------------------------------------------------------------------------------------------
+distributed_backend=nccl
+All distributed processes registered. Starting with 1 processes
+----------------------------------------------------------------------------------------------------
+
+INFO:lightning.pytorch.utilities.rank_zero: ----------------------------------------------------------------------------------------------------
+distributed_backend=nccl
+All distributed processes registered. Starting with 1 processes
+----------------------------------------------------------------------------------------------------
+
+INFO:protomotions.envs.base_env.build: BaseEnv wiring
+  advance owners (step order): motion, controls, spawn
+  publish owners (context producers):
+    state: 48 names (current.rigid_body_rot, current.rigid_body_ang_vel, current.dof_pos, current.dof_vel, ...)
+    terrain: 3 names (terrain.height_points, terrain.height_samples, terrain.horizontal_scale)
+    scene: 0 names
+    contacts: 3 names (contact_forces, contact_body_index, contact_partner_index)
+    episode: 1 names (progress_buf)
+    contact_memory: 1 names (prev_contact_force_magnitudes)
+    static: 2 names (contact_body_ids, non_termination_contact_body_ids)
+    control/mimic: 28 names (mimic.ref_state.dof_pos, mimic.ref_state.dof_vel, mimic.ref_state.rigid_body_pos, mimic.ref_state.rigid_body_rot, ...)
+  row owners (reset clears): episode, contact_memory, action_stage
+  snapshot owners (restore order): sim_physical, history, sensors, episode, spawn, motion, action_stage, contact_memory, obs_cache, sim_runtime, controls, randomness
+INFO:protomotions.agents.base_agent.agent: Materializing lazy modules...
+Warp 1.12.0 initialized:
+   CUDA Toolkit 12.9, Driver 12.5
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "Tesla T4" (15 GiB, sm_75, mempool enabled)
+   Kernel cache:
+     /home/jovyan/.cache/warp/1.12.0
+[INFO] Material conversion average -> max: ground friction 1.00 -> 1.00 , ground restitution 0.00 -> 0.00
+Initial heightfield size: 2800x3100 = 8680000 vertices
+Optimizing mesh by merging flat regions...
+Optimized mesh vertex count: 56
+Loading motions from packaged file which is faster
+Loading motion library from /home/jovyan/MLII/walking_results/03_short_walk_180_R_max_003__A076_M/reference_motion.pt
+Creating empty SceneLib (no scenes)
+Smoothing contact labels with window size 7...
+Contact smoothing complete for 1 motions. Contacts are now float values in [0, 1].
+Loading robot from: /tmp/protomotions-robot-amu06uzv/g1_holo_compat.xml
+[INFO] Using CUDA graph (BUILT_IN_PD)
+Loading model from checkpoint: /home/jovyan/MLII/ProtoMotions/data/pretrained_models/motion_tracker/g1-bones-deploy/inference_last.ckpt
+Evaluating motions 0 to 1, out of total 1
+Smoothness metric: normalized_jerk_mean, value: 804.01904296875
+Smoothness metric: high_jerk_frame_percentage_mean, value: 23.76873642206192
+Action smoothness: mean_delta=0.0226 rad (1.29°), max_delta=0.0964 rad (5.52°)
+Predicted MotionLib saved to /home/jovyan/MLII/ProtoMotions/data/pretrained_models/motion_tracker/g1-bones-deploy/results/predicted_motion_lib_epoch_0.pt
+
+============================================================
+EVALUATION RESULTS
+============================================================
+  eval/action_delta_max_deg: 5.520919
+  eval/action_delta_max_rad: 0.096358
+  eval/action_delta_mean_deg: 1.294347
+  eval/action_delta_mean_rad: 0.022591
+  eval/action_rate_mean_rad_s: 1.129530
+  eval/anchor_height_error/failure_rate: 0.000000
+  eval/anchor_height_error/max: 0.048543
+  eval/anchor_height_error/mean: 0.007349
+  eval/anchor_height_error/min: 0.000021
+  eval/anchor_ori/max: 0.051356
+  eval/anchor_ori/mean: 0.008972
+  eval/anchor_ori/min: 0.000002
+  eval/gr_error/max: 0.344568
+  eval/gr_error/mean: 0.194643
+  eval/gr_error/min: 0.023473
+  eval/gt_error/max: 0.906349
+  eval/gt_error/mean: 0.545778
+  eval/gt_error/min: 0.013317
+  eval/high_jerk_frame_percentage_mean: 23.768736
+  eval/max_joint_error/max: 0.937659
+  eval/max_joint_error/mean: 0.601342
+  eval/max_joint_error/min: 0.040129
+  eval/normalized_jerk_mean: 804.019043
+  eval/num_evaluated: 1.000000
+  eval/relative_body_pos/max: 0.232196
+  eval/relative_body_pos/mean: 0.103212
+  eval/relative_body_pos/min: 0.010197
+  eval/success_rate: 1.000000
+  Items Evaluated: 1
+============================================================
+  Overall Score: 1.000000
+============================================================
+
