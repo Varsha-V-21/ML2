@@ -69,6 +69,9 @@ def main():
     prune_dir = args.prune_dir.expanduser().resolve()
     masks = torch.load(prune_dir / 'masks.pt', map_location='cpu')
     os.chdir(REPO)
+    if (REPO / 'results' / args.name).exists():
+        raise SystemExit(f'results/{args.name} already exists: the trainer would RESUME from it and ignore the pruned '
+                         f'checkpoint. Use a new --name or delete {REPO / "results" / args.name}')
     sys.path.insert(0, str(REPO))
     install_mask_hook(masks)
 
