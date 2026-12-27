@@ -68,5 +68,4 @@ After 100 fine-tuning iterations the 50 % policy keeps exactly half of its weigh
 (success 1.0) and tracks poorly (error about 2.6). Longer fine-tuning runs and the push results are still to be added.
 
 ## AI statement
-
-(Fill in at the end of the project.)
+The code was written with the help of Claude (Anthropic). The author verified and ran, tested and debugged it, and takes full responsibility for the code and the results.
