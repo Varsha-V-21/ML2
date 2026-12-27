@@ -36,8 +36,9 @@ def select_motion(data, index):                     # same logic as run_walking_
     return out
 
 
-def evaluate(ckpt_dir, motion_path, overrides, log_path):
-    cmd = [sys.executable, 'protomotions/inference_agent.py', '--checkpoint', str(ckpt_dir / 'inference_last.ckpt'),
+def evaluate(ckpt_dir, motion_path, overrides, log_path, push=False):
+    script = str(Path(__file__).with_name('inference_with_push.py')) if push else 'protomotions/inference_agent.py'
+    cmd = [sys.executable, script, '--checkpoint', str(ckpt_dir / 'inference_last.ckpt'),
            '--motion-file', str(motion_path), '--simulator', 'newton', '--headless', '--full-eval', '--num-envs', '16']
     if overrides:
         cmd += ['--overrides'] + overrides.split()
@@ -91,7 +92,7 @@ def main():
             vd = make_push_variant(d, sc, args.out / 'push_variants' / f'x{sc:g}' / f'{name}{level}')
             conditions.append((f'push_x{sc:g}', vd, ''))
         for cond, cdir, ov in conditions:
-            res = evaluate(cdir, motion_path, ov, args.out / f'{name}{level}_{cond}.log')
+            res = evaluate(cdir, motion_path, ov, args.out / f'{name}{level}_{cond}.log', push=cond.startswith('push'))
             row = dict(method=name, sparsity_pct=level, condition=cond, actor_weights=tot, actor_nonzero=nz, **res)
             rows.append(row); print(row, flush=True)
     keys = sorted({k for r in rows for k in r}, key=lambda k: (k not in ('method', 'sparsity_pct', 'condition'), k))
