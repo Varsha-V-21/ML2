@@ -2,15 +2,16 @@
 r"""Evaluate baseline + pruned checkpoints on one walking motion, with and without pushes -> results CSV.
 
   python run_sparsity_sweep.py 3                        # motion index 3, no pushes
-  python run_sparsity_sweep.py 3 --push-overrides "KEY=VALUE KEY2=VALUE2"   # also a run with pushes
+  python run_sparsity_sweep.py 3 --push-scales 1 2 3   # also runs with pushes (1 = training strength)
 
 Uses the same command as Bjorn's run_walking_experiment.py (inference_agent.py --full-eval, newton).
---push-overrides goes straight to inference_agent.py --overrides; find the push keys first:
-   grep -n -i "push\|perturb\|impulse" ~/MLII/ProtoMotions/data/pretrained_models/motion_tracker/g1-bones-deploy/experiment_config.py
+--push-scales makes, for each checkpoint, a copy of its folder whose evaluation applies pushes (see
+push_variant.py). 1 = the push strength the model was trained with (0.5 m/s), 2 = double, ...
 """
 import argparse, csv, re, subprocess, sys
 from pathlib import Path
 import torch
+from push_variant import make_push_variant
 
 ROOT = Path.home() / 'MLII'
 REPO = ROOT / 'ProtoMotions'
@@ -72,7 +73,7 @@ def main():
     ap.add_argument('index', type=int, help='motion index in walk_all.pt')
     ap.add_argument('--pruned-dir', type=Path, default=ROOT / 'pruned')
     ap.add_argument('--levels', type=int, nargs='+', default=[50, 75, 90])
-    ap.add_argument('--push-overrides', default='', help='overrides string for the push runs')
+    ap.add_argument('--push-scales', type=float, nargs='*', default=[], help='push strength multipliers, e.g. 1 2 3 (1 = training strength)')
     ap.add_argument('--out', type=Path, default=ROOT / 'pruning_results')
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -80,13 +81,16 @@ def main():
     motion_path = args.out / f'motion_{args.index:02d}.pt'
     torch.save(select_motion(data, args.index), motion_path)
 
-    runs = [('baseline', 0, BASE)] + [(f'pruned', l, args.pruned_dir / f's{l}') for l in args.levels]
-    conditions = [('no_push', '')] + ([('push', args.push_overrides)] if args.push_overrides else [])
+    runs = [('baseline', 0, BASE)] + [('pruned', l, args.pruned_dir / f's{l}') for l in args.levels]
     rows = []
     for name, level, d in runs:
         tot, nz = nonzero(d)
-        for cond, ov in conditions:
-            res = evaluate(d, motion_path, ov, args.out / f'{name}{level}_{cond}.log')
+        conditions = [('no_push', d, '')]
+        for sc in args.push_scales:
+            vd = make_push_variant(d, sc, args.out / 'push_variants' / f'x{sc:g}' / f'{name}{level}')
+            conditions.append((f'push_x{sc:g}', vd, ''))
+        for cond, cdir, ov in conditions:
+            res = evaluate(cdir, motion_path, ov, args.out / f'{name}{level}_{cond}.log')
             row = dict(method=name, sparsity_pct=level, condition=cond, actor_weights=tot, actor_nonzero=nz, **res)
             rows.append(row); print(row, flush=True)
     keys = sorted({k for r in rows for k in r}, key=lambda k: (k not in ('method', 'sparsity_pct', 'condition'), k))
