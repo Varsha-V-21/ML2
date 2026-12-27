@@ -72,6 +72,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('index', type=int, help='motion index in walk_all.pt')
     ap.add_argument('--pruned-dir', type=Path, default=ROOT / 'pruned')
+    ap.add_argument('--prefix', default='s', help="folder prefix: 's' = global pruning, 'u' = layerwise")
     ap.add_argument('--levels', type=int, nargs='+', default=[50, 75, 90])
     ap.add_argument('--push-scales', type=float, nargs='*', default=[], help='push strength multipliers, e.g. 1 2 3 (1 = training strength)')
     ap.add_argument('--out', type=Path, default=ROOT / 'pruning_results')
@@ -81,7 +82,7 @@ def main():
     motion_path = args.out / f'motion_{args.index:02d}.pt'
     torch.save(select_motion(data, args.index), motion_path)
 
-    runs = [('baseline', 0, BASE)] + [('pruned', l, args.pruned_dir / f's{l}') for l in args.levels]
+    runs = [('baseline', 0, BASE)] + [('pruned' if args.prefix == 's' else 'pruned_layerwise', l, args.pruned_dir / f'{args.prefix}{l}') for l in args.levels]
     rows = []
     for name, level, d in runs:
         tot, nz = nonzero(d)

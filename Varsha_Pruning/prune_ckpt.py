@@ -41,6 +41,8 @@ def main():
     ap.add_argument('--include', default='actor', help='regex: tensor path must match')
     ap.add_argument('--exclude', default='critic|optim|target', help='regex: tensor path must NOT match')
     ap.add_argument('--out', type=Path, default=Path.home() / 'MLII/pruned')
+    ap.add_argument('--mode', choices=['global', 'layerwise'], default='global',
+                    help='global: one threshold for all matrices (folders s50..); layerwise: same fraction in every matrix (folders u50..)')
     ap.add_argument('--dry-run', action='store_true', help='only list what would be pruned')
     args = ap.parse_args()
 
@@ -53,16 +55,23 @@ def main():
             raise SystemExit('No weight matrices matched. Run inspect_ckpt.py and adjust --include/--exclude.')
         if args.dry_run:
             print('\n'.join(f'{p} {tuple(c[k].shape)}' for p, c, k in targets)); return
-        mags = torch.cat([c[k].abs().flatten().float() for _, c, k in targets])
-        kth = int(s * mags.numel())
-        thr = mags.kthvalue(kth).values if kth > 0 else mags.min() - 1
+        if args.mode == 'global':
+            mags = torch.cat([c[k].abs().flatten().float() for _, c, k in targets])
+            kth = int(s * mags.numel())
+            thr_global = mags.kthvalue(kth).values if kth > 0 else mags.min() - 1
         masks, kept, total = {}, 0, 0
         for p, c, k in targets:
+            if args.mode == 'layerwise':               # same fraction removed in every matrix
+                a = c[k].abs().flatten().float(); kk = int(s * a.numel())
+                thr = a.kthvalue(kk).values if kk > 0 else a.min() - 1
+            else:
+                thr = thr_global
             m = (c[k].abs() > thr)
+            print(f'   {p}: kept {100 * float(m.float().mean()):.1f}% of {m.numel():,}')
             c[k] = c[k] * m.to(c[k].dtype)
             masks[p] = m
             kept += int(m.sum()); total += m.numel()
-        out_dir = args.out / f's{int(round(s * 100))}'
+        out_dir = args.out / f"{'s' if args.mode == 'global' else 'u'}{int(round(s * 100))}"
         out_dir.mkdir(parents=True, exist_ok=True)
         for f in args.src.iterdir():                       # copy configs etc. next to the checkpoint
             if f.is_file() and f.name != args.ckpt_name:
